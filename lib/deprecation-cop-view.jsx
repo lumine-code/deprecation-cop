@@ -204,7 +204,8 @@ module.exports = class DeprecationCopView {
             Open Issue
           </button>
           <button
-            className="btn icon icon-clippy copy-issue-report"
+            type="button"
+            className="btn icon-button icon icon-clippy copy-issue-report"
             title="Copy deprecation report to clipboard"
             aria-label="Copy deprecation report to clipboard"
             onclick={(event) => {
