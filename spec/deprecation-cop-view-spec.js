@@ -1,4 +1,6 @@
 const Grim = require("@lumine-code/grim");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("path");
 
 describe("DeprecationCopView", () => {
@@ -35,7 +37,7 @@ describe("DeprecationCopView", () => {
   });
 
   it("shows project-relative stack labels and retains the original location", async () => {
-    const project = path.resolve(__dirname, "..", "demo");
+    const project = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "deprecation-cop-"));
     const relative = path.join("signal-demo", "lib", "main.js");
     const fileName = path.join(project, relative);
     const location = `${fileName}:8:8`;
@@ -43,7 +45,7 @@ describe("DeprecationCopView", () => {
     const deprecation = { getMessage: () => "A test deprecation" };
     const originalPaths = lumine.project.getPaths();
     try {
-      lumine.project.setPaths([project]);
+      lumine.project.setPaths([project], { exact: true, mustExist: true });
       spyOn(deprecationCopView, "getDeprecatedCallsByPackageName").and.returnValue({
         "": [{ deprecation, stack }],
       });
@@ -54,9 +56,14 @@ describe("DeprecationCopView", () => {
       expect(link.getAttribute("href")).toBe(location);
       link.click();
       expect(openLocation).toHaveBeenCalledOnceWith(location);
-      expect(deprecationCopView.buildIssueReport(deprecation, stack)).toContain(location);
+      const report = deprecationCopView.buildIssueReport(deprecation, stack);
+      expect(report).toContain(location);
+      const write = spyOn(lumine.clipboard, "write").and.returnValue(Promise.resolve());
+      await deprecationCopView.copyIssueReport(report);
+      expect(write).toHaveBeenCalledOnceWith(report);
     } finally {
       lumine.project.setPaths(originalPaths);
+      fs.rmdirSync(project);
     }
   });
 
