@@ -5,6 +5,7 @@ const etch = require("@lumine-code/etch");
 const fs = require("@lumine-code/fs-plus");
 const Grim = require("@lumine-code/grim");
 const path = require("path");
+const { fileURLToPath } = require("node:url");
 const restoreCopiedScroll = require("./restore-copied-scroll");
 
 module.exports = class DeprecationCopView {
@@ -125,7 +126,7 @@ module.exports = class DeprecationCopView {
                 />
                 {this.renderIssueActionsIfNeeded(packageName, deprecation, stack)}
                 <div className="stack-trace">
-                  {stack.map(({ functionName, location }) => (
+                  {stack.map(({ functionName, fileName, location }) => (
                     <div className="stack-line">
                       <span>{functionName}</span>
                       <span> - </span>
@@ -137,7 +138,7 @@ module.exports = class DeprecationCopView {
                           this.openLocation(location);
                         }}
                       >
-                        {location}
+                        {this.stackLocationLabel(fileName, location)}
                       </a>
                     </div>
                   ))}
@@ -236,6 +237,21 @@ module.exports = class DeprecationCopView {
       .map(({ functionName, location }) => `${functionName} (${location})`)
       .join("\n");
     return `${deprecation.getMessage()}\n\`\`\`\n${stacktrace}\n\`\`\``;
+  }
+
+  stackLocationLabel(fileName, location) {
+    if (!fileName || !location.startsWith(`${fileName}:`)) return location;
+    let filePath = fileName;
+    if (fileName.startsWith("file:")) {
+      try {
+        filePath = fileURLToPath(fileName);
+      } catch {
+        return location;
+      }
+    }
+    if (!path.isAbsolute(filePath)) return location;
+    const [project, relative] = lumine.project.relativizePath(filePath);
+    return project ? relative + location.slice(fileName.length) : location;
   }
 
   async copyIssueReport(issueReport) {

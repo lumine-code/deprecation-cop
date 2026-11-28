@@ -34,6 +34,32 @@ describe("DeprecationCopView", () => {
     expect(deprecationCopView.element.textContent).toMatch(/This isn't used/);
   });
 
+  it("shows project-relative stack labels and retains the original location", async () => {
+    const project = path.resolve(__dirname, "..", "demo");
+    const relative = path.join("signal-demo", "lib", "main.js");
+    const fileName = path.join(project, relative);
+    const location = `${fileName}:8:8`;
+    const stack = [{ functionName: "legacyAverage", fileName, location }];
+    const deprecation = { getMessage: () => "A test deprecation" };
+    const originalPaths = lumine.project.getPaths();
+    try {
+      lumine.project.setPaths([project]);
+      spyOn(deprecationCopView, "getDeprecatedCallsByPackageName").and.returnValue({
+        "": [{ deprecation, stack }],
+      });
+      const openLocation = spyOn(deprecationCopView, "openLocation");
+      await deprecationCopView.update();
+      const link = deprecationCopView.element.querySelector(".stack-line-location");
+      expect(link.textContent).toBe(`${relative}:8:8`);
+      expect(link.getAttribute("href")).toBe(location);
+      link.click();
+      expect(openLocation).toHaveBeenCalledOnceWith(location);
+      expect(deprecationCopView.buildIssueReport(deprecation, stack)).toContain(location);
+    } finally {
+      lumine.project.setPaths(originalPaths);
+    }
+  });
+
   it("routes readonly keyboard scrolling around native bindings without pulsing for updates", async () => {
     const element = deprecationCopView.element;
     const reveal = spyOn(lumine.scrollbars, "reveal");
