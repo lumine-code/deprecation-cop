@@ -9,6 +9,8 @@ const { fileURLToPath } = require("node:url");
 const restoreCopiedScroll = require("./restore-copied-scroll");
 
 module.exports = class DeprecationCopView {
+  static singletonKey = "deprecation-cop:main";
+
   constructor({ uri, expandedPackages = [], scrollTop = 0 }) {
     this.uri = uri;
     this.expandedPackages = new Set(expandedPackages);
@@ -42,15 +44,16 @@ module.exports = class DeprecationCopView {
   }
 
   getSingletonKey() {
-    return "deprecation-cop:main";
+    return DeprecationCopView.singletonKey;
   }
 
   destroy() {
-    if (this.destroyed) return;
+    if (this.destroyed) return this.destructionPromise;
     this.destroyed = true;
     this.pendingCopyScrollRestore?.dispose();
     this.subscriptions.dispose();
-    return etch.destroy(this);
+    this.destructionPromise = etch.destroy(this);
+    return this.destructionPromise;
   }
 
   update() {
