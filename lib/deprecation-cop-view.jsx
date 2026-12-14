@@ -97,18 +97,18 @@ module.exports = class DeprecationCopView {
     if (packageNames.length === 0) {
       return <li className="list-item">No deprecated calls</li>;
     } else {
-      //TODO_LUMINE: Validate 'lumine core'
       return packageNames.sort().map((packageName) => (
         <li
+          key={`deprecations:${packageName}`}
           className={`deprecation list-nested-item${this.expandedPackages.has(packageName) ? "" : " collapsed"}`}
           data-package-name={packageName}
         >
           <div
             className="deprecation-info list-item"
-            onclick={(event) => {
-              const collapsed = event.currentTarget.parentElement.classList.toggle("collapsed");
-              if (collapsed) this.expandedPackages.delete(packageName);
-              else this.expandedPackages.add(packageName);
+            onclick={() => {
+              if (!this.expandedPackages.delete(packageName))
+                this.expandedPackages.add(packageName);
+              etch.updateSync(this);
             }}
           >
             <span className="text-highlight">{packageName || "lumine core"}</span>
@@ -118,37 +118,39 @@ module.exports = class DeprecationCopView {
             )})`}</span>
           </div>
 
-          <ul className="list">
-            {this.renderPackageActionsIfNeeded(packageName)}
-            {deprecationsByPackageName[packageName].map(({ deprecation, stack }) => (
-              <li className="list-item deprecation-detail">
-                <span className="text-warning icon icon-alert" />
-                <div
-                  className="list-item deprecation-message"
-                  innerHTML={lumine.tools.markdown.render(deprecation.getMessage())}
-                />
-                {this.renderIssueActionsIfNeeded(packageName, deprecation, stack)}
-                <div className="stack-trace">
-                  {stack.map(({ functionName, fileName, location }) => (
-                    <div className="stack-line">
-                      <span>{functionName}</span>
-                      <span> - </span>
-                      <a
-                        className="stack-line-location"
-                        href={location}
-                        onclick={(event) => {
-                          event.preventDefault();
-                          this.openLocation(location);
-                        }}
-                      >
-                        {this.stackLocationLabel(fileName, location)}
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
+          {this.expandedPackages.has(packageName) && (
+            <ul className="list">
+              {this.renderPackageActionsIfNeeded(packageName)}
+              {deprecationsByPackageName[packageName].map(({ deprecation, stack }) => (
+                <li className="list-item deprecation-detail">
+                  <span className="text-warning icon icon-alert" />
+                  <div
+                    className="list-item deprecation-message"
+                    innerHTML={lumine.tools.markdown.render(deprecation.getMessage())}
+                  />
+                  {this.renderIssueActionsIfNeeded(packageName, deprecation, stack)}
+                  <div className="stack-trace">
+                    {stack.map(({ functionName, fileName, location }) => (
+                      <div className="stack-line">
+                        <span>{functionName}</span>
+                        <span> - </span>
+                        <a
+                          className="stack-line-location"
+                          href={location}
+                          onclick={(event) => {
+                            event.preventDefault();
+                            this.openLocation(location);
+                          }}
+                        >
+                          {this.stackLocationLabel(fileName, location)}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </li>
       ));
     }

@@ -31,9 +31,19 @@ describe("DeprecationCopView", () => {
 
   afterEach(() => jasmine.restoreDeprecationsSnapshot());
 
-  it("displays deprecated methods", () => {
+  it("renders Markdown and stack frames only for expanded groups", async () => {
     expect(deprecationCopView.element.textContent).toMatch(/Deprecated calls/);
+    const render = spyOn(lumine.tools.markdown, "render").and.callThrough();
+    const header = deprecationCopView.element.querySelector(".deprecation-info");
+    await deprecationCopView.update();
+    expect(render).not.toHaveBeenCalled();
+    expect(deprecationCopView.element.querySelector(".stack-trace")).toBeNull();
+    header.click();
     expect(deprecationCopView.element.textContent).toMatch(/This isn't used/);
+    expect(deprecationCopView.element.querySelector(".stack-trace")).not.toBeNull();
+    expect(render).toHaveBeenCalled();
+    header.click();
+    expect(deprecationCopView.element.querySelector(".stack-trace")).toBeNull();
   });
 
   it("shows project-relative stack labels and retains the original location", async () => {
@@ -50,6 +60,7 @@ describe("DeprecationCopView", () => {
         "": [{ deprecation, stack }],
       });
       const openLocation = spyOn(deprecationCopView, "openLocation");
+      deprecationCopView.expandedPackages.add("");
       await deprecationCopView.update();
       const link = deprecationCopView.element.querySelector(".stack-line-location");
       expect(link.textContent).toBe(`${relative}:8:8`);

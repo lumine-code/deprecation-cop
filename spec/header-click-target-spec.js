@@ -24,7 +24,7 @@ describe("Deprecation Cop rendered group header clicks", () => {
     group = view.element.querySelector(".deprecation.list-nested-item");
     header = group.querySelector(".deprecation-info");
     expect(group.classList.contains("collapsed")).toBe(true);
-    expect(group.querySelector(".deprecation-detail").offsetHeight).toBe(0);
+    expect(group.querySelector(".deprecation-detail")).toBeNull();
   });
 
   afterEach(async () => {
@@ -44,7 +44,7 @@ describe("Deprecation Cop rendered group header clicks", () => {
       expect(group.querySelector(".deprecation-detail").offsetHeight).toBeGreaterThan(0);
       header.querySelector(selector).click();
       expect(group.classList.contains("collapsed")).toBe(true);
-      expect(group.querySelector(".deprecation-detail").offsetHeight).toBe(0);
+      expect(group.querySelector(".deprecation-detail")).toBeNull();
     });
 
   it("keeps ordinary direct header clicks working", () => {
