@@ -43,10 +43,10 @@
     "DeprecationCopView": "deserializeDeprecationCopView"
   },
   "dependencies": {
-    "@lumine-code/etch": "github:lumine-code/etch#b4d60606d29309ea4e8923d770d80b85a7ac1bb4",
-    "@lumine-code/fs-plus": "github:lumine-code/fs-plus#3bd7c2d239eff70421521873d4c2dcf94baf8c46",
-    "@lumine-code/grim": "github:lumine-code/grim#7f54bddf8931c17f1838f39c573af42686c1e3f9",
-    "@lumine-code/underscore-plus": "github:lumine-code/underscore-plus#71f1014a342b436806b42cb8621cb48cfde137ef"
+    "@lumine-code/etch": "github:lumine-code/etch#6152f620b371ba42af4ce10ccc01033c950245c4",
+    "@lumine-code/fs-plus": "github:lumine-code/fs-plus#6887f7ed7ef228508f199eeab18de56b5abedd0a",
+    "@lumine-code/grim": "github:lumine-code/grim#1bbac39cf54e9026351449fe85c224387f68ec46",
+    "@lumine-code/underscore-plus": "github:lumine-code/underscore-plus#939d90b2eb37299c0fbf8bbb9ae33fe6b706ce8e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
