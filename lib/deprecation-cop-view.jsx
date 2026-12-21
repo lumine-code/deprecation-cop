@@ -28,7 +28,7 @@ module.exports = class DeprecationCopView {
     );
     etch.initialize(this);
     restoreCopiedScroll(this, scrollTop);
-    this.subscriptions.add(lumine.scrollbars.bindNavigation(this.element));
+    this.subscriptions.add(lumine.scrollbars.bindNavigation(this.element, { wheel: true }));
   }
 
   serialize() {
