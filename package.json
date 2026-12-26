@@ -45,7 +45,6 @@
   },
   "dependencies": {
     "@lumine-code/etch": "github:lumine-code/etch#f1e94156bceb159358b529b9c879aa8f0c3bed78",
-    "@lumine-code/fs-plus": "github:lumine-code/fs-plus#7a8a6868e5473d8ef30c9e8fbc0c25428fc209e7",
     "@lumine-code/grim": "github:lumine-code/grim#ce068536dbd5b5e48e0a214e47254d0b94e9edd6"
   },
   "devDependencies": {

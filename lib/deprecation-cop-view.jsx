@@ -2,7 +2,7 @@
 const pluralize = require("./pluralize");
 const { CompositeDisposable } = require("lumine");
 const etch = require("@lumine-code/etch");
-const fs = require("@lumine-code/fs-plus");
+const fs = require("node:fs");
 const Grim = require("@lumine-code/grim");
 const path = require("path");
 const { fileURLToPath } = require("node:url");
@@ -347,18 +347,7 @@ module.exports = class DeprecationCopView {
   }
 
   getPackageName(stack) {
-    // Stack frames report the real path of a symlinked package, so match
-    // against that for anything installed under a package directory.
-    const packageDirPaths = lumine.packages
-      .getPackageDirPaths()
-      .map((packageDirPath) => path.normalize(packageDirPath + path.sep));
-    const packagePaths = this.getPackagePathsByPackageName();
-    for (const [packageName, packagePath] of packagePaths) {
-      if (packageDirPaths.some((packageDirPath) => packagePath.startsWith(packageDirPath))) {
-        packagePaths.set(packageName, fs.absolute(packagePath));
-      }
-    }
-
+    let packagePaths;
     for (let i = 1; i < stack.length; i++) {
       const { fileName } = stack[i];
 
@@ -372,6 +361,7 @@ module.exports = class DeprecationCopView {
         continue;
       }
 
+      packagePaths ??= this.getPackagePathsByPackageName();
       for (const [packageName, packagePath] of packagePaths) {
         const relativePath = path.relative(packagePath, fileName);
         if (
@@ -392,15 +382,27 @@ module.exports = class DeprecationCopView {
   }
 
   getPackagePathsByPackageName() {
-    if (this.packagePathsByPackageName) {
-      return this.packagePathsByPackageName;
-    } else {
-      this.packagePathsByPackageName = new Map();
-      for (const pack of lumine.packages.getLoadedPackages()) {
-        this.packagePathsByPackageName.set(pack.name, pack.path);
+    if (this.packagePathsByPackageName) return this.packagePathsByPackageName;
+
+    // Stack frames use real paths. Resolve each installed copy once until
+    // a package load or unload invalidates this view's attribution cache.
+    const roots = lumine.packages
+      .getPackageDirPaths()
+      .map((root) => path.normalize(root + path.sep));
+    const paths = new Map();
+    for (const pack of lumine.packages.getLoadedPackages()) {
+      let directory = pack.path;
+      if (roots.some((root) => directory.startsWith(root))) {
+        try {
+          directory = fs.realpathSync(directory);
+        } catch {
+          // A package can disappear while the report still has its stack.
+        }
       }
-      return this.packagePathsByPackageName;
+      paths.set(pack.name, directory);
     }
+    this.packagePathsByPackageName = paths;
+    return paths;
   }
 
   checkForUpdates() {

@@ -51,4 +51,33 @@ describe("Deprecation Cop live package attribution", () => {
     await lumine.packages.unloadPackage(packageName);
     assert.equal(view.getPackageName(stack), null);
   });
+
+  it("resolves linked roots once and keeps missing package paths usable", async (t) => {
+    const sync = require("node:fs");
+    const root = path.join(directory, "packages");
+    const linked = path.join(root, "linked");
+    const missing = path.join(root, "removed");
+    const source = path.join(directory, "checkout");
+    await fs.mkdir(root);
+    await fs.mkdir(source);
+    await fs.symlink(source, linked, process.platform === "win32" ? "junction" : "dir");
+    const realSource = await fs.realpath(source);
+    t.mock.method(lumine.packages, "getPackageDirPaths", () => [root]);
+    t.mock.method(lumine.packages, "getLoadedPackages", () => [
+      { name: "linked", path: linked },
+      { name: "removed", path: missing },
+    ]);
+    const resolve = t.mock.method(sync, "realpathSync");
+    const lookups = () =>
+      resolve.mock.calls
+        .map((call) => call.arguments[0])
+        .filter((entry) => entry === linked || entry === missing);
+    assert.equal(view.getPackageName(stackFor(path.join(root, "node_modules", "index.js"))), null);
+    assert.deepEqual(lookups(), []);
+    for (const name of ["first.js", "second.js"]) {
+      assert.equal(view.getPackageName(stackFor(path.join(realSource, name))), "linked");
+      assert.equal(view.getPackageName(stackFor(path.join(missing, name))), "removed");
+    }
+    assert.deepEqual(lookups(), [linked, missing]);
+  });
 });
