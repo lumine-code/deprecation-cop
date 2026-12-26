@@ -16,9 +16,7 @@ describe("Deprecation Cop rendered group header clicks", () => {
     t.mock.method(
       window,
       "fetch",
-      ((value) => () => {
-        return Promise.reject(value);
-      })(new Error("No network in this fixture")),
+      globalThis.mockResult.reject(new Error("No network in this fixture")),
     );
     resetDeprecations = saveDeprecations(Grim);
     Grim.clearDeprecations();

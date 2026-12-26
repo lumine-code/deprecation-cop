@@ -1,5 +1,5 @@
 /** @jsx etch.dom */
-const _ = require("@lumine-code/underscore-plus");
+const pluralize = require("./pluralize");
 const { CompositeDisposable } = require("lumine");
 const etch = require("@lumine-code/etch");
 const fs = require("@lumine-code/fs-plus");
@@ -112,7 +112,7 @@ module.exports = class DeprecationCopView {
             }}
           >
             <span className="text-highlight">{packageName || "lumine core"}</span>
-            <span>{` (${_.pluralize(
+            <span>{` (${pluralize(
               deprecationsByPackageName[packageName].length,
               "deprecation",
             )})`}</span>

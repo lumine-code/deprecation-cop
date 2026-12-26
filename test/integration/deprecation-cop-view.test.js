@@ -40,6 +40,7 @@ describe("DeprecationCopView", () => {
     const render = testContext.mock.method(lumine.tools.markdown, "render");
     const header = deprecationCopView.element.querySelector(".deprecation-info");
     await deprecationCopView.update();
+    assert.match(header.textContent, /\(1 deprecation\)/);
     assert.equal(render.mock.callCount(), 0);
     assert.equal(deprecationCopView.element.querySelector(".stack-trace"), null);
     header.click();
@@ -81,9 +82,7 @@ describe("DeprecationCopView", () => {
       const write = testContext.mock.method(
         lumine.clipboard,
         "write",
-        ((value) => () => {
-          return value;
-        })(Promise.resolve()),
+        globalThis.mockResult.value(Promise.resolve()),
       );
       await deprecationCopView.copyIssueReport(report);
       assert.deepEqual(globalThis.callArgs(write), [[report]]);
@@ -167,9 +166,7 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       deprecationCopView,
       "getPackagePathsByPackageName",
-      ((value) => () => {
-        return value;
-      })(packagePathsByPackageName),
+      () => packagePathsByPackageName,
     );
 
     const packageName = deprecationCopView.getPackageName(stack);
@@ -200,9 +197,7 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       lumine.clipboard,
       "write",
-      ((value) => () => {
-        return value;
-      })(Promise.resolve()),
+      globalThis.mockResult.value(Promise.resolve()),
     );
     testContext.mock.method(lumine.notifications, "addSuccess", () => {});
 
@@ -220,9 +215,7 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       lumine.clipboard,
       "write",
-      ((value) => () => {
-        return value;
-      })(Promise.reject(error)),
+      globalThis.mockResult.value(Promise.reject(error)),
     );
     testContext.mock.method(lumine.notifications, "addWarning", () => {});
 
@@ -239,17 +232,12 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       lumine.shell,
       "openExternal",
-      ((value) => () => {
-        return value;
-      })(Promise.resolve()),
+      globalThis.mockResult.value(Promise.resolve()),
     );
     testContext.mock.method(
       deprecationCopView,
       "findSimilarIssue",
-      (
-        (values) => () =>
-          values.shift()
-      )([
+      globalThis.mockResult.sequence([
         Promise.resolve({ html_url: "https://github.com/lumine-code/example/issues/1" }),
         Promise.resolve(null),
       ]),
@@ -278,9 +266,7 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       window,
       "fetch",
-      ((value) => () => {
-        return value;
-      })(Promise.reject(new Error("offline"))),
+      globalThis.mockResult.value(Promise.reject(new Error("offline"))),
     );
 
     assert.equal(
@@ -297,9 +283,7 @@ describe("DeprecationCopView", () => {
     testContext.mock.method(
       lumine.packages,
       "disablePackage",
-      ((value) => () => {
-        return value;
-      })(Promise.reject(error)),
+      globalThis.mockResult.value(Promise.reject(error)),
     );
     testContext.mock.method(lumine.notifications, "addError", () => {});
 
