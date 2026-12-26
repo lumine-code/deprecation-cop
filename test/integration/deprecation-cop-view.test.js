@@ -2,7 +2,6 @@ const { saveDeprecations } = require("../../spec/helpers/deprecations");
 let resetDeprecations;
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const Grim = require("@lumine-code/grim");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -76,10 +75,7 @@ describe("DeprecationCopView", () => {
       assert.equal(link.textContent, `${relative}:8:8`);
       assert.equal(link.getAttribute("href"), location);
       link.click();
-      assert.deepEqual(
-        openLocation.mock.calls.map((call) => call.arguments),
-        [[location]],
-      );
+      assert.deepEqual(globalThis.callArgs(openLocation), [[location]]);
       const report = deprecationCopView.buildIssueReport(deprecation, stack);
       assert.ok(report.includes(location));
       const write = testContext.mock.method(
@@ -90,10 +86,7 @@ describe("DeprecationCopView", () => {
         })(Promise.resolve()),
       );
       await deprecationCopView.copyIssueReport(report);
-      assert.deepEqual(
-        write.mock.calls.map((call) => call.arguments),
-        [[report]],
-      );
+      assert.deepEqual(globalThis.callArgs(write), [[report]]);
     } finally {
       lumine.project.setPaths(originalPaths);
       fs.rmdirSync(project);
@@ -120,10 +113,7 @@ describe("DeprecationCopView", () => {
       lumine.keymaps.handleKeyboardEvent(key);
       assert.equal(key.defaultPrevented, true);
       assert.ok(element.scrollTop > 0);
-      assert.deepEqual(
-        reveal.mock.calls.map((call) => call.arguments),
-        [[element]],
-      );
+      assert.deepEqual(globalThis.callArgs(reveal), [[element]]);
       const button = element.querySelector("button");
       assert.equal(lumine.commands.canDispatch(button, "core:move-down"), false);
       await lumine.commands.dispatch(button, "core:move-down");
@@ -218,15 +208,10 @@ describe("DeprecationCopView", () => {
 
     await deprecationCopView.copyIssueReport("full report");
 
-    assert.ok(
-      lumine.clipboard.write.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["full report"]),
-      ),
-    );
-    assert.ok(
-      lumine.notifications.addSuccess.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["Deprecation report copied to the clipboard."]),
-      ),
+    globalThis.assertCalledWith(lumine.clipboard.write, "full report");
+    globalThis.assertCalledWith(
+      lumine.notifications.addSuccess,
+      "Deprecation report copied to the clipboard.",
     );
   });
 
@@ -243,11 +228,10 @@ describe("DeprecationCopView", () => {
 
     await deprecationCopView.copyIssueReport("full report");
 
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        lumine.notifications.addWarning.mock.calls,
-        ["Unable to copy the deprecation report.", { detail: error.message, dismissable: true }],
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "Unable to copy the deprecation report.",
+      { detail: error.message, dismissable: true },
     );
   });
 
@@ -321,11 +305,10 @@ describe("DeprecationCopView", () => {
 
     await deprecationCopView.disablePackage("broken-package");
 
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        lumine.notifications.addError.mock.calls,
-        ["Unable to disable broken-package.", { detail: error.message, dismissable: true }],
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addError,
+      "Unable to disable broken-package.",
+      { detail: error.message, dismissable: true },
     );
   });
 });

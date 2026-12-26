@@ -51,7 +51,7 @@ describe("Deprecation Cop exact status payload ownership", () => {
     assert.equal(tiles(first.bar).length, 1);
     assert.equal(lumine.tooltips.findTooltips(element).length, 1);
     second.provider.dispose();
-    assert.ok(tiles(first.bar).length === 0);
+    assert.equal(tiles(first.bar).length, 0);
     assert.deepEqual(lumine.tooltips.findTooltips(element), []);
   });
 
@@ -62,7 +62,7 @@ describe("Deprecation Cop exact status payload ownership", () => {
     const secondDestroy = t.mock.method(second.bar, "destroy");
     await settle();
     first.provider.dispose();
-    assert.ok(tiles(first.bar).length === 0);
+    assert.equal(tiles(first.bar).length, 0);
     assert.equal(tiles(second.bar).length, 1);
     assert.equal(firstDestroy.mock.callCount(), 0);
     assert.equal(secondDestroy.mock.callCount(), 0);
@@ -90,6 +90,6 @@ describe("Deprecation Cop exact status payload ownership", () => {
     });
     provide(bar);
     await settle();
-    assert.ok(tiles(bar).length === 0);
+    assert.equal(tiles(bar).length, 0);
   });
 });

@@ -2,7 +2,6 @@ const { saveDeprecations } = require("../../spec/helpers/deprecations");
 let resetDeprecations;
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const windowService = require("../../spec/helpers/window-service");
 const { createRequire } = require("node:module");
 const path = require("node:path");
@@ -49,19 +48,14 @@ describe("DeprecationCopStatusBarView", () => {
     statusBarView.dispatchEvent(new MouseEvent("click", { button: 2 }));
     assert.equal(dispatch.mock.callCount(), 0);
     statusBarView.click();
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        dispatch.mock.calls,
-        [lumine.workspace.getElement(), menu[0].command],
-      ),
-    );
+    globalThis.assertCalledWith(dispatch, lumine.workspace.getElement(), menu[0].command);
   });
 
   it("increments when there are deprecated methods", () => {
     deprecatedMethod = () => Grim.deprecate("This isn't used");
     const anotherDeprecatedMethod = () => Grim.deprecate("This either");
     assert.equal(statusBarView.style.display, "none");
-    assert.ok(statusBarView.offsetHeight === 0);
+    assert.equal(statusBarView.offsetHeight, 0);
 
     deprecatedMethod();
     assert.equal(statusBarView.textContent, "1 deprecation");
@@ -116,7 +110,7 @@ describe("DeprecationCopStatusBarView", () => {
     const element = bar.getRightTiles()[0].getItem().element;
     assert.equal(lumine.tooltips.findTooltips(element).length, 1);
     provider.dispose();
-    assert.ok(bar.getRightTiles().length === 0);
+    assert.equal(bar.getRightTiles().length, 0);
     assert.deepEqual(lumine.tooltips.findTooltips(element), []);
     consumer.dispose();
     bar.destroy();
