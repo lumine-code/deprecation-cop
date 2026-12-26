@@ -1,12 +1,13 @@
-const DeprecationCopView = require("../lib/deprecation-cop-view");
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 
 describe("DeprecationCop", () => {
-  let [activationPromise, workspaceElement] = [];
+  let activationPromise, workspaceElement;
 
   beforeEach(() => {
     workspaceElement = lumine.views.getView(lumine.workspace);
     activationPromise = lumine.packages.activatePackage("deprecation-cop");
-    expect(lumine.workspace.getActivePane().getActiveItem()).not.toExist();
+    assert.equal(lumine.workspace.getActivePane().getActiveItem(), undefined);
   });
 
   describe("when the deprecation-cop:view event is triggered", () =>
@@ -20,7 +21,8 @@ describe("DeprecationCop", () => {
         () => (deprecationCopView = lumine.workspace.getActivePane().getActiveItem()),
       );
 
-      expect(deprecationCopView instanceof DeprecationCopView).toBeTruthy();
+      const DeprecationCopView = require("../../lib/deprecation-cop-view");
+      assert.ok(deprecationCopView instanceof DeprecationCopView);
     }));
 
   describe("deactivating the package", () =>
@@ -29,8 +31,13 @@ describe("DeprecationCop", () => {
 
       await activationPromise;
 
-      await Promise.resolve(lumine.packages.deactivatePackage("deprecation-cop")); // Wrapped for Promise & non-Promise deactivate
+      await conditionPromise(
+        () => lumine.workspace.getActivePaneItem()?.getURI?.() === "lumine://deprecation-cop",
+        "the report to open before deactivation",
+      );
+      const report = lumine.workspace.getActivePaneItem();
+      await lumine.packages.deactivatePackage("deprecation-cop");
 
-      expect(lumine.workspace.getActivePane().getActiveItem()).not.toExist();
+      assert.equal(lumine.workspace.paneForItem(report), undefined);
     }));
 });

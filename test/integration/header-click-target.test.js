@@ -1,21 +1,32 @@
+const { saveDeprecations } = require("../../spec/helpers/deprecations");
+let resetDeprecations;
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const Grim = require("@lumine-code/grim");
 
 describe("Deprecation Cop rendered group header clicks", () => {
   let view, group, header;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      if (!jasmine.isSpy(lumine.shell[method])) spyOn(lumine.shell, method).and.resolveTo();
-    if (!jasmine.isSpy(lumine.application.openWindow))
-      spyOn(lumine.application, "openWindow").and.resolveTo();
-    spyOn(window, "fetch").and.rejectWith(new Error("No network in this fixture"));
-    jasmine.snapshotDeprecations();
+      if (!(typeof lumine.shell[method]?.mock?.callCount === "function"))
+        t.mock.method(lumine.shell, method, async () => {});
+    if (!(typeof lumine.application.openWindow?.mock?.callCount === "function"))
+      t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(
+      window,
+      "fetch",
+      ((value) => () => {
+        return Promise.reject(value);
+      })(new Error("No network in this fixture")),
+    );
+    resetDeprecations = saveDeprecations(Grim);
     Grim.clearDeprecations();
     if (lumine.packages.isPackageLoaded("deprecation-cop"))
       await lumine.packages.unloadPackage("deprecation-cop");
     await lumine.packages.activatePackage("deprecation-cop");
     Grim.deprecate("Owned clickable deprecation", { packageName: "deprecation-cop" });
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     lumine.commands.dispatch(lumine.workspace.getElement(), "deprecation-cop:view");
     await conditionPromise(() => {
       view = lumine.workspace.getActivePaneItem();
@@ -23,14 +34,14 @@ describe("Deprecation Cop rendered group header clicks", () => {
     });
     group = view.element.querySelector(".deprecation.list-nested-item");
     header = group.querySelector(".deprecation-info");
-    expect(group.classList.contains("collapsed")).toBe(true);
-    expect(group.querySelector(".deprecation-detail")).toBeNull();
+    assert.equal(group.classList.contains("collapsed"), true);
+    assert.equal(group.querySelector(".deprecation-detail"), null);
   });
 
   afterEach(async () => {
     if (lumine.packages.isPackageLoaded("deprecation-cop"))
       await lumine.packages.unloadPackage("deprecation-cop");
-    jasmine.restoreDeprecationsSnapshot();
+    resetDeprecations();
     view = group = header = null;
   });
 
@@ -40,18 +51,18 @@ describe("Deprecation Cop rendered group header clicks", () => {
   ])
     it(`expands and collapses the actual group when its ${label} is clicked`, () => {
       header.querySelector(selector).click();
-      expect(group.classList.contains("collapsed")).toBe(false);
-      expect(group.querySelector(".deprecation-detail").offsetHeight).toBeGreaterThan(0);
+      assert.equal(group.classList.contains("collapsed"), false);
+      assert.ok(group.querySelector(".deprecation-detail").offsetHeight > 0);
       header.querySelector(selector).click();
-      expect(group.classList.contains("collapsed")).toBe(true);
-      expect(group.querySelector(".deprecation-detail")).toBeNull();
+      assert.equal(group.classList.contains("collapsed"), true);
+      assert.equal(group.querySelector(".deprecation-detail"), null);
     });
 
   it("keeps ordinary direct header clicks working", () => {
     header.click();
-    expect(group.classList.contains("collapsed")).toBe(false);
-    expect(group.querySelector(".deprecation-detail").offsetHeight).toBeGreaterThan(0);
+    assert.equal(group.classList.contains("collapsed"), false);
+    assert.ok(group.querySelector(".deprecation-detail").offsetHeight > 0);
     header.click();
-    expect(group.classList.contains("collapsed")).toBe(true);
+    assert.equal(group.classList.contains("collapsed"), true);
   });
 });

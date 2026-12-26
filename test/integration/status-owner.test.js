@@ -1,4 +1,6 @@
-const windowService = require("./helpers/window-service");
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const windowService = require("../../spec/helpers/window-service");
 describe("Deprecation Cop exact status payload ownership", () => {
   let main, hub, consumer, bars, providers, StatusBarView;
   const tiles = (bar) =>
@@ -11,7 +13,7 @@ describe("Deprecation Cop exact status payload ownership", () => {
   };
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("status-bar");
     StatusBarView = lumine.packages.getActivePackage("status-bar").mainModule.statusBar.constructor;
     main = (await lumine.packages.activatePackage("deprecation-cop")).mainModule;
@@ -32,7 +34,7 @@ describe("Deprecation Cop exact status payload ownership", () => {
     if (!bar) {
       bar = new StatusBarView();
       bars.push(bar);
-      jasmine.attachToDOM(bar.element);
+      globalThis.attachToDOM(bar.element);
     }
     const provider = hub.provide("status-bar", "2.0.0", windowService(bar));
     providers.push(provider);
@@ -43,27 +45,27 @@ describe("Deprecation Cop exact status payload ownership", () => {
     const first = provide(),
       second = provide(first.bar);
     await settle();
-    expect(tiles(first.bar).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 1);
     const element = tiles(first.bar)[0].getItem().element;
     first.provider.dispose();
-    expect(tiles(first.bar).length).toBe(1);
-    expect(lumine.tooltips.findTooltips(element).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 1);
+    assert.equal(lumine.tooltips.findTooltips(element).length, 1);
     second.provider.dispose();
-    expect(tiles(first.bar).length).toBe(0);
-    expect(lumine.tooltips.findTooltips(element)).toEqual([]);
+    assert.ok(tiles(first.bar).length === 0);
+    assert.deepEqual(lumine.tooltips.findTooltips(element), []);
   });
 
-  it("keeps distinct payload tiles separate without disposing either borrowed bar", async () => {
+  it("keeps distinct payload tiles separate without disposing either borrowed bar", async (t) => {
     const first = provide(),
       second = provide();
-    const firstDestroy = spyOn(first.bar, "destroy").and.callThrough();
-    const secondDestroy = spyOn(second.bar, "destroy").and.callThrough();
+    const firstDestroy = t.mock.method(first.bar, "destroy");
+    const secondDestroy = t.mock.method(second.bar, "destroy");
     await settle();
     first.provider.dispose();
-    expect(tiles(first.bar).length).toBe(0);
-    expect(tiles(second.bar).length).toBe(1);
-    expect(firstDestroy).not.toHaveBeenCalled();
-    expect(secondDestroy).not.toHaveBeenCalled();
+    assert.ok(tiles(first.bar).length === 0);
+    assert.equal(tiles(second.bar).length, 1);
+    assert.equal(firstDestroy.mock.callCount(), 0);
+    assert.equal(secondDestroy.mock.callCount(), 0);
   });
 
   it("does not let an old lease remove a later activation's tile", async () => {
@@ -74,20 +76,20 @@ describe("Deprecation Cop exact status payload ownership", () => {
     provide(first.bar);
     await settle();
     first.provider.dispose();
-    expect(tiles(first.bar).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 1);
   });
 
-  it("retires a tile allocated during package deactivation", async () => {
+  it("retires a tile allocated during package deactivation", async (t) => {
     const bar = new StatusBarView();
     bars.push(bar);
     const add = bar.addRightTile.bind(bar);
-    spyOn(bar, "addRightTile").and.callFake((options) => {
+    t.mock.method(bar, "addRightTile", (options) => {
       const tile = add(options);
       main.deactivate();
       return tile;
     });
     provide(bar);
     await settle();
-    expect(tiles(bar).length).toBe(0);
+    assert.ok(tiles(bar).length === 0);
   });
 });

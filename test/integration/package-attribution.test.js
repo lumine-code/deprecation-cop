@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
@@ -34,18 +36,19 @@ describe("Deprecation Cop live package attribution", () => {
 
   it("attributes files beginning with two dots to their real owning package", async () => {
     await lumine.packages.loadPackage(directory);
-    expect(view.getPackageName(stackFor(path.join(directory, "..config.js")))).toBe(packageName);
-    expect(view.getPackageName(stackFor(path.join(directory, "..", "outside.js")))).not.toBe(
+    assert.equal(view.getPackageName(stackFor(path.join(directory, "..config.js"))), packageName);
+    assert.notEqual(
+      view.getPackageName(stackFor(path.join(directory, "..", "outside.js"))),
       packageName,
     );
   });
 
   it("refreshes the path cache when a package is loaded or unloaded", async () => {
     const stack = stackFor(path.join(directory, "lib", "main.js"));
-    expect(view.getPackageName(stack)).toBeNull();
+    assert.equal(view.getPackageName(stack), null);
     await lumine.packages.loadPackage(directory);
-    expect(view.getPackageName(stack)).toBe(packageName);
+    assert.equal(view.getPackageName(stack), packageName);
     await lumine.packages.unloadPackage(packageName);
-    expect(view.getPackageName(stack)).toBeNull();
+    assert.equal(view.getPackageName(stack), null);
   });
 });
