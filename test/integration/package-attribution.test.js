@@ -67,7 +67,7 @@ describe("Deprecation Cop live package attribution", () => {
       { name: "linked", path: linked },
       { name: "removed", path: missing },
     ]);
-    const resolve = t.mock.method(sync, "realpathSync");
+    const resolve = t.mock.method(sync.realpathSync, "native");
     const lookups = () =>
       resolve.mock.calls
         .map((call) => call.arguments[0])

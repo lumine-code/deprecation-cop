@@ -394,7 +394,9 @@ module.exports = class DeprecationCopView {
       let directory = pack.path;
       if (roots.some((root) => directory.startsWith(root))) {
         try {
-          directory = fs.realpathSync(directory);
+          // The native resolver expands Windows 8.3 names in junction targets,
+          // matching the long paths reported by filesystem-backed stack frames.
+          directory = fs.realpathSync.native(directory);
         } catch {
           // A package can disappear while the report still has its stack.
         }
