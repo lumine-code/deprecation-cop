@@ -266,7 +266,7 @@ module.exports = class DeprecationCopView {
     } catch (error) {
       lumine.notifications.addWarning("Unable to copy the deprecation report.", {
         detail: error.message,
-        dismissable: true,
+        persistent: true,
       });
     }
   }
@@ -278,7 +278,7 @@ module.exports = class DeprecationCopView {
     } catch (error) {
       lumine.notifications.addWarning("Unable to open the issue page.", {
         detail: error.message,
-        dismissable: true,
+        persistent: true,
       });
     }
   }
@@ -419,7 +419,7 @@ module.exports = class DeprecationCopView {
     } catch (error) {
       lumine.notifications.addError(`Unable to disable ${packageName}.`, {
         detail: error.message,
-        dismissable: true,
+        persistent: true,
       });
     }
   }

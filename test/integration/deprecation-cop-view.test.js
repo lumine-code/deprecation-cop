@@ -224,7 +224,7 @@ describe("DeprecationCopView", () => {
     globalThis.assertCalledWith(
       lumine.notifications.addWarning,
       "Unable to copy the deprecation report.",
-      { detail: error.message, dismissable: true },
+      { detail: error.message, persistent: true },
     );
   });
 
@@ -292,7 +292,7 @@ describe("DeprecationCopView", () => {
     globalThis.assertCalledWith(
       lumine.notifications.addError,
       "Unable to disable broken-package.",
-      { detail: error.message, dismissable: true },
+      { detail: error.message, persistent: true },
     );
   });
 });
