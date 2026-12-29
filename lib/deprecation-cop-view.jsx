@@ -101,7 +101,7 @@ module.exports = class DeprecationCopView {
         <li
           key={`deprecations:${packageName}`}
           className={`deprecation list-nested-item${this.expandedPackages.has(packageName) ? "" : " collapsed"}`}
-          data-package-name={packageName}
+          dataset={{ packageName }}
         >
           <div
             className="deprecation-info list-item"
@@ -172,7 +172,7 @@ module.exports = class DeprecationCopView {
             </button>
             <button
               className="btn disable-package"
-              data-package-name={packageName}
+              dataset={{ packageName }}
               onclick={async (event) => {
                 event.preventDefault();
                 await this.disablePackage(packageName);
@@ -199,9 +199,7 @@ module.exports = class DeprecationCopView {
         <div className="btn-toolbar">
           <button
             className="btn issue-url"
-            data-issue-title={issueTitle}
-            data-repo-url={repoURL}
-            data-issue-url={issueURL}
+            dataset={{ issueTitle, repoUrl: repoURL, issueUrl: issueURL }}
             onclick={(event) => {
               event.preventDefault();
               this.openIssueURL(repoURL, issueURL, issueTitle);
@@ -213,7 +211,7 @@ module.exports = class DeprecationCopView {
             type="button"
             className="btn icon icon-clippy copy-issue-report"
             title="Copy deprecation report to clipboard"
-            aria-label="Copy deprecation report to clipboard"
+            attributes={{ "aria-label": "Copy deprecation report to clipboard" }}
             onclick={(event) => {
               event.preventDefault();
               this.copyIssueReport(issueReport);
@@ -286,9 +284,9 @@ module.exports = class DeprecationCopView {
   async findSimilarIssue(repoURL, issueTitle) {
     try {
       const url = "https://api.github.com/search/issues";
-      const repo = repoURL.replace(/http(s)?:\/\/(\d+\.)?github.com\//gi, "");
+      const repo = repoURL.replace(/^https?:\/\/(?:\d+\.)?github\.com\//i, "").replace(/\/$/, "");
       const query = `${issueTitle} repo:${repo}`;
-      const response = await window.fetch(`${url}?q=${encodeURI(query)}&sort=created`, {
+      const response = await window.fetch(`${url}?q=${encodeURIComponent(query)}&sort=created`, {
         method: "GET",
         headers: {
           Accept: "application/vnd.github.v3+json",
@@ -327,7 +325,10 @@ module.exports = class DeprecationCopView {
   getDeprecatedCallsByPackageName() {
     const deprecatedCalls = Grim.getDeprecations();
     deprecatedCalls.sort((a, b) => b.getCallCount() - a.getCallCount());
-    const deprecatedCallsByPackageName = {};
+    const deprecatedCallsByPackageName = Object.create(null);
+    // Repeated traces often share a file. Keep the lookup local to this
+    // render so a package reload cannot leave an obsolete attribution.
+    const fileOwners = new Map();
     for (const deprecation of deprecatedCalls) {
       const stacks = deprecation.getStacks();
       stacks.sort((a, b) => b.callCount - a.callCount);
@@ -336,7 +337,7 @@ module.exports = class DeprecationCopView {
         if (stack.metadata && stack.metadata.packageName) {
           packageName = stack.metadata.packageName;
         } else {
-          packageName = (this.getPackageName(stack) || "").toLowerCase();
+          packageName = (this.getPackageName(stack, fileOwners) || "").toLowerCase();
         }
 
         deprecatedCallsByPackageName[packageName] = deprecatedCallsByPackageName[packageName] || [];
@@ -346,14 +347,22 @@ module.exports = class DeprecationCopView {
     return deprecatedCallsByPackageName;
   }
 
-  getPackageName(stack) {
+  getPackageName(stack, fileOwners) {
     let packagePaths;
     for (let i = 1; i < stack.length; i++) {
-      const { fileName } = stack[i];
+      let { fileName } = stack[i];
 
       // Empty when it was run from the dev console
       if (!fileName) {
         return null;
+      }
+
+      if (fileName.startsWith("file:")) {
+        try {
+          fileName = fileURLToPath(fileName);
+        } catch {
+          continue;
+        }
       }
 
       // Continue to next stack entry if call is in node_modules
@@ -361,6 +370,11 @@ module.exports = class DeprecationCopView {
         continue;
       }
 
+      if (fileOwners?.has(fileName)) {
+        const owner = fileOwners.get(fileName);
+        if (owner) return owner;
+        continue;
+      }
       packagePaths ??= this.getPackagePathsByPackageName();
       for (const [packageName, packagePath] of packagePaths) {
         const relativePath = path.relative(packagePath, fileName);
@@ -369,6 +383,7 @@ module.exports = class DeprecationCopView {
           !relativePath.startsWith(`..${path.sep}`) &&
           !path.isAbsolute(relativePath)
         ) {
+          fileOwners?.set(fileName, packageName);
           return packageName;
         }
       }
@@ -376,6 +391,7 @@ module.exports = class DeprecationCopView {
       if (lumine.getUserInitScriptPath() === fileName) {
         return `Your local ${path.basename(fileName)} file`;
       }
+      fileOwners?.set(fileName, null);
     }
 
     return null;

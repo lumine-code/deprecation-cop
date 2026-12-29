@@ -80,4 +80,20 @@ describe("Deprecation Cop live package attribution", () => {
     }
     assert.deepEqual(lookups(), [linked, missing]);
   });
+
+  it("attributes encoded file URLs and skips library and non-file frames", (t) => {
+    const { pathToFileURL } = require("node:url");
+    const packagePath = path.join(directory, "tools #1");
+    const owned = pathToFileURL(path.join(packagePath, "lib", "report.js")).href;
+    const nested = pathToFileURL(path.join(packagePath, "node_modules", "dep", "main.js")).href;
+    t.mock.method(lumine.packages, "getLoadedPackages", () => [
+      { name: "tools", path: packagePath },
+    ]);
+    assert.equal(view.getPackageName(stackFor(nested)), null);
+    assert.equal(view.getPackageName(stackFor(owned)), "tools");
+    assert.equal(
+      view.getPackageName([{}, { fileName: "file://%zz" }, { fileName: owned }]),
+      "tools",
+    );
+  });
 });

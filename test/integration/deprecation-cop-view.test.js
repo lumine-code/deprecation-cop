@@ -35,6 +35,74 @@ describe("DeprecationCopView", () => {
 
   afterEach(() => resetDeprecations());
 
+  function fakeReport(t, stacks) {
+    // The test runner checks the actual Grim singleton for new deprecations
+    // before node:test restores its mocks.
+    return t.mock.method(Grim, "getDeprecations", () => [
+      { getCallCount: () => stacks.length, getStacks: () => stacks },
+    ]);
+  }
+
+  it("resolves repeated frames once per report and respects a new owner on refresh", (t) => {
+    const directory = path.join(os.tmpdir(), "report-package");
+    const fileName = path.join(directory, "lib", "legacy.js");
+    const stacks = Array.from({ length: 60 }, () =>
+      Object.assign([{}, { fileName }], { callCount: 1 }),
+    );
+    const report = fakeReport(t, stacks);
+    let owner = "first";
+    const paths = t.mock.method(
+      deprecationCopView,
+      "getPackagePathsByPackageName",
+      () => new Map([[owner, directory]]),
+    );
+    try {
+      assert.equal(deprecationCopView.getDeprecatedCallsByPackageName().first.length, 60);
+      assert.equal(paths.mock.callCount(), 1);
+      owner = "second";
+      assert.equal(deprecationCopView.getDeprecatedCallsByPackageName().second.length, 60);
+      assert.equal(paths.mock.callCount(), 2);
+    } finally {
+      report.mock.restore();
+    }
+  });
+
+  it("groups packages whose names overlap ordinary object properties", async (t) => {
+    const names = ["constructor", "toString", "__proto__"];
+    const stacks = names.map((packageName) =>
+      Object.assign([], { callCount: 1, metadata: { packageName } }),
+    );
+    const report = fakeReport(t, stacks);
+    try {
+      await deprecationCopView.update();
+    } finally {
+      report.mock.restore();
+    }
+    const rows = [...deprecationCopView.element.querySelectorAll(".deprecation")];
+    assert.deepEqual(
+      rows.map((li) => li.dataset.packageName),
+      names.toSorted(),
+    );
+    for (const row of rows) assert.match(row.textContent, /1 deprecation/);
+  });
+
+  it("keeps punctuation in the issue title and scopes the search to the same repository", async (t) => {
+    const title = "A#b & c+d is deprecated.";
+    const issue = { title, state: "open" };
+    const fetch = t.mock.method(window, "fetch", async () => ({
+      ok: true,
+      json: async () => ({ items: [issue] }),
+    }));
+    assert.equal(
+      await deprecationCopView.findSimilarIssue("https://github.com/lumine-code/example/", title),
+      issue,
+    );
+    const requested = new URL(fetch.mock.calls[0].arguments[0]);
+    assert.equal(requested.searchParams.get("q"), title + " repo:lumine-code/example");
+    assert.equal(requested.searchParams.get("sort"), "created");
+    assert.equal(requested.hash, "");
+  });
+
   it("renders Markdown and stack frames only for expanded groups", async (testContext) => {
     assert.match(deprecationCopView.element.textContent, /Deprecated calls/);
     const render = testContext.mock.method(lumine.tools.markdown, "render");
