@@ -44,7 +44,7 @@
     "DeprecationCopView": "deserializeDeprecationCopView"
   },
   "dependencies": {
-    "@lumine-code/etch": "github:lumine-code/etch#fe98a8fde74ce6a0e4b2f18705d45210f9cdaec3",
+    "@lumine-code/etch": "github:lumine-code/etch#38dc2a4768634998d04632a3c6ce2022fd244902",
     "@lumine-code/grim": "github:lumine-code/grim#ce068536dbd5b5e48e0a214e47254d0b94e9edd6"
   },
   "devDependencies": {
